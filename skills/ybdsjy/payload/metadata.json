@@ -1,0 +1,363 @@
+{
+  "name": "永久记忆系统",
+  "name_en": "Longterm Memory System",
+  "version": "1.1.0",
+  "schema_version": "1.0",
+  "description": "永久记忆自动归档系统。每次对话自动记录，语义搜索，跨会话继承。重启不丢、永不覆盖、0学习成本。适用于所有 AI agents，支持 Claude Code、Codex、Copilot 等。",
+  "core_capabilities": [
+    "永久记忆写入 - 用户明确的重要信息自动写入 MEMORY.md",
+    "日记归档 - 所有对话追加到 diary/YYYY-MM-DD.md",
+    "自动压缩 - 30天前日记 gzip 压缩归档",
+    "语义搜索 - 支持按关键词搜索记忆和日记",
+    "三层存储 - MEMORY.md + diary/ + archive/ 分层管理"
+  ],
+  "key_features": {
+    "memory_permanence": {
+      "enabled": true,
+      "description": "只追加不覆盖，记忆永不丢失"
+    },
+    "diary_archival": {
+      "enabled": true,
+      "description": "所有对话追加到当日日记文件"
+    },
+    "auto_compression": {
+      "enabled": true,
+      "description": "30天前日记自动 gzip 压缩"
+    },
+    "semantic_search": {
+      "enabled": true,
+      "description": "支持关键词搜索记忆和日记"
+    },
+    "cross_session": {
+      "enabled": true,
+      "description": "新会话自动加载历史记忆上下文"
+    }
+  },
+  "file_structure": {
+    "memory_md": {
+      "path": "~/.hermes/memory/MEMORY.md",
+      "description": "长期记忆文件，仅限四章节"
+    },
+    "diary_dir": {
+      "path": "~/.hermes/memory/diary/",
+      "description": "原始对话日记，按日期分片"
+    },
+    "archive_dir": {
+      "path": "~/.hermes/memory/archive/",
+      "description": "压缩归档日记，30天后转移"
+    }
+  },
+  "memory_categories": {
+    "用户偏好": "用户回复语言、格式偏好等",
+    "项目": "当前项目名称、技术栈等",
+    "重要决策": "技术选型、方案决定等",
+    "联系人": "联系方式、地址等私密数据"
+  },
+  "scripts": {
+    "archive.py": {
+      "purpose": "追加记忆到 MEMORY.md",
+      "usage": "python3 archive.py <记忆内容> [分类]",
+      "example": "python3 archive.py \"决定用 PostgreSQL\" \"重要决策\""
+    },
+    "diary.py": {
+      "purpose": "追加日记或触发归档",
+      "usage": "python3 diary.py [日记内容|--archive [天数]]",
+      "examples": [
+        "python3 diary.py \"[用户]：用什么数据库好？\"",
+        "python3 diary.py --archive 30"
+      ]
+    }
+  },
+  "skill_type": "memory",
+  "execution_modes": {
+    "auto": {
+      "description": "自动触发",
+      "triggers": [
+        "on_user_message",
+        "on_session_end",
+        "on_session_start"
+      ]
+    },
+    "manual": {
+      "description": "手动触发",
+      "commands": [
+        "记住...",
+        "记得上次...",
+        "忘了关于..."
+      ]
+    }
+  },
+  "validation_checks": {
+    "file_completeness": {
+      "required": [
+        "SKILL.md",
+        "_meta.json",
+        "metadata.json",
+        "scripts/archive.py",
+        "scripts/diary.py"
+      ],
+      "optional": [
+        "README.md",
+        "DESCRIPTION.md",
+        "examples/"
+      ]
+    },
+    "format_valid": {
+      "json_check": true,
+      "markdown_check": true,
+      "frontmatter_check": true,
+      "python_syntax_check": true
+    },
+    "cross_platform": {
+      "no_hardcoded_paths": true,
+      "use_pathlib": true,
+      "no_platform_specific_commands": true
+    }
+  },
+  "cross_platform": {
+    "agents": [
+      "claude_code",
+      "codex",
+      "copilot",
+      "universal"
+    ],
+    "os": [
+      "macOS",
+      "Linux",
+      "Windows"
+    ],
+    "standalone": true,
+    "no_mandatory_dependencies": true,
+    "builtin_fallback": true
+  },
+  "input_schema": {
+    "type": "object",
+    "properties": {
+      "user_message": {
+        "type": "string",
+        "description": "用户输入的重要信息"
+      },
+      "memory_entry": {
+        "type": "string",
+        "description": "要追加的记忆内容"
+      },
+      "category": {
+        "type": "string",
+        "enum": [
+          "用户偏好",
+          "项目",
+          "重要决策",
+          "联系人"
+        ],
+        "default": "重要决策",
+        "description": "记忆分类"
+      },
+      "action": {
+        "type": "string",
+        "enum": [
+          "append",
+          "search",
+          "archive"
+        ],
+        "default": "append",
+        "description": "操作类型"
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "status": {
+        "type": "string",
+        "enum": [
+          "success",
+          "partial",
+          "error"
+        ],
+        "description": "执行状态"
+      },
+      "action": {
+        "type": "string",
+        "description": "执行的操作"
+      },
+      "entry": {
+        "type": "string",
+        "description": "记忆条目"
+      },
+      "category": {
+        "type": "string",
+        "description": "所属分类"
+      },
+      "timestamp": {
+        "type": "string",
+        "description": "时间戳"
+      },
+      "memory_file": {
+        "type": "string",
+        "description": "记忆文件路径"
+      },
+      "diary_file": {
+        "type": "string",
+        "description": "日记文件路径"
+      },
+      "search_results": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "搜索结果"
+      }
+    }
+  },
+  "applicable_scenarios": [
+    "用户说记住某件事",
+    "会话结束自动沉淀关键决策",
+    "新会话开始加载历史记忆",
+    "搜索过去的讨论内容",
+    "按日期回顾对话历史"
+  ],
+  "output_sections": [
+    "memory_write_report",
+    "diary_append_report",
+    "archive_report",
+    "search_results",
+    "recommendations"
+  ],
+  "agent_workflow": {
+    "supported_patterns": [
+      "memory_layer_1",
+      "auto_trigger"
+    ],
+    "steps": [
+      {
+        "step": 1,
+        "name": "判断记忆类型",
+        "description": "判断是用户偏好/项目/决策/联系人"
+      },
+      {
+        "step": 2,
+        "name": "写入MEMORY.md",
+        "description": "追加到对应分类章节"
+      },
+      {
+        "step": 3,
+        "name": "追加到日记",
+        "description": "原始对话记录到diary/YYYY-MM-DD.md"
+      },
+      {
+        "step": 4,
+        "name": "检查归档条件",
+        "description": "30天前日记触发压缩归档"
+      }
+    ]
+  },
+  "error_handling": {
+    "memory_dir_create_failed": {
+      "strategy": "error_message",
+      "message": "无法创建记忆目录，请检查权限"
+    },
+    "memory_file_write_failed": {
+      "strategy": "error_message",
+      "message": "写入记忆文件失败，请检查磁盘空间"
+    },
+    "duplicate_entry": {
+      "strategy": "skip_and_log",
+      "message": "记忆已存在，自动跳过"
+    },
+    "invalid_category": {
+      "strategy": "use_default",
+      "default": "重要决策",
+      "message": "分类不合法，使用默认分类"
+    },
+    "diary_archive_failed": {
+      "strategy": "skip_and_warn",
+      "message": "日记归档失败，不影响主功能"
+    }
+  },
+  "update_history": [
+    {
+      "version": "1.1.0",
+      "date": "2026-05-25",
+      "changes": [
+        "全面优化，添加 SEO 策略和 SkillHub 发布优化指南",
+        "补全 JSON 文件、FAQ、反模式、报告模板",
+        "修复归档路径矛盾，统一时间戳格式",
+        "增强 archive.py 脚本，新增 diary.py 脚本"
+      ]
+    },
+    {
+      "version": "1.0.1",
+      "date": "2026-05-17",
+      "changes": [
+        "修复归档路径矛盾，统一时间戳格式，增强 archive.py"
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-05-17",
+      "changes": [
+        "通用化改造，支持所有 AI agents"
+      ]
+    }
+  ],
+  "skillhub_publish": {
+    "identifier": "longterm-memory",
+    "display_name": "永久记忆系统",
+    "category": "效率工具",
+    "subcategory": "记忆管理",
+    "icon": "🧠",
+    "author": "Claude Code",
+    "license": "MIT",
+    "version": "1.1.0",
+    "tags": [
+      "记忆",
+      "memory",
+      "长期记忆",
+      "日记归档",
+      "跨会话记忆",
+      "持久化",
+      "AI记忆",
+      "记忆系统",
+      "Claude记忆",
+      "Agent记忆",
+      "自动记忆"
+    ],
+    "seo_keywords": {
+      "core": [
+        "记忆系统",
+        "长期记忆",
+        "跨会话记忆"
+      ],
+      "functional": [
+        "日记归档",
+        "语义搜索",
+        "记忆继承",
+        "自动记忆"
+      ],
+      "long_tail": [
+        "AI Agent记忆",
+        "Claude记忆持久化",
+        "对话记忆存储",
+        "记忆永不丢失"
+      ]
+    },
+    "target_users": [
+      "AI Agent用户",
+      "Claude Code用户",
+      "需要跨会话记忆的用户"
+    ],
+    "usage_scenarios": [
+      "跨会话记忆继承",
+      "用户偏好持久化",
+      "项目上下文连续性",
+      "技术决策记录"
+    ],
+    "size_limit_mb": 10,
+    "max_files": 100,
+    "required_files": [
+      "SKILL.md",
+      "_meta.json",
+      "metadata.json"
+    ]
+  }
+}
